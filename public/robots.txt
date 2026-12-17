@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /*?q=
 
-Sitemap: https://truesalarymap.com/sitemap-index.xml
+Sitemap: https://salary.world360hub.com/sitemap-index.xml
