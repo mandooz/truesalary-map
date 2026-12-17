@@ -1,0 +1,9 @@
+# TrueSalaryMap
+
+> Side-by-side Offer Reality & Net Monthly Savings simulator across 33 global cities with progressive tax brackets, social security caps, living costs, daily live FX rates, and shareable PNG comparison cards.
+
+## Core Pages
+- [Multi-Offer Net Savings Simulator](https://salary.world360hub.com/): Compare 2-3 global or remote job offers in real net monthly USD savings.
+- [Dubai vs London](https://salary.world360hub.com/compare/dubai-vs-london): Benchmark comparison.
+- [Riyadh vs Berlin](https://salary.world360hub.com/compare/riyadh-vs-berlin): Benchmark comparison.
+- [Methodology](https://salary.world360hub.com/about): Tax, social security, housing, and daily FX data pipeline.
