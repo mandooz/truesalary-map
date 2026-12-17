@@ -1,0 +1,55 @@
+---
+import {
+  MONETIZATION,
+  getActiveAffiliates,
+  type AffiliatePartner,
+} from '../config/monetization';
+
+interface Props {
+  ids?: AffiliatePartner['id'][];
+  heading?: string;
+}
+
+const {
+  ids,
+  heading = 'Expat & Remote Banking Tools',
+} = Astro.props;
+
+const activePartners = getActiveAffiliates(ids);
+---
+
+{
+  activePartners.length > 0 && (
+    <section class="section" aria-label={heading}>
+      <div class="card">
+        <div class="section-header" style="margin-bottom: 14px;">
+          <div>
+            <h3 style="margin-bottom: 4px;">{heading}</h3>
+            <p class="section-sub">{MONETIZATION.affiliates.disclosure}</p>
+          </div>
+        </div>
+        <div class="affiliate-grid">
+          {activePartners.map((partner) => (
+            <div class="mini-kpi" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+              <div>
+                <span class="badge badge-teal" style="margin-bottom: 6px;">{partner.category}</span>
+                <div style="font-weight:800; font-size:1rem;">{partner.name}</div>
+                <p class="text-muted" style="font-size:0.83rem; margin:4px 0 0;">
+                  {partner.tagline}
+                </p>
+              </div>
+              <a
+                href={partner.url}
+                target="_blank"
+                rel="sponsored noopener noreferrer"
+                class="btn btn-secondary btn-sm"
+              >
+                {partner.ctaLabel} &rarr;
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

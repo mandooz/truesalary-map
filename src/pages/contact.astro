@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { buildBreadcrumbSchema } from '../lib/seo';
+
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Contact', path: '/contact' },
+];
+---
+
+<BaseLayout
+  title="Contact & Data Corrections"
+  description="Contact TrueSalaryMap to report tax bracket updates, submit city rent corrections, or request a new global city."
+  canonicalPath="/contact"
+  schemas={[buildBreadcrumbSchema(breadcrumbs)]}
+>
+  <section class="hero">
+    <div class="container prose">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span>Contact</span>
+      </nav>
+      <h1>Contact &amp; Data Corrections</h1>
+      <p class="lead">
+        Spotted a newly passed tax bracket change, social security cap update, or major rent shift in your city? Help keep {SITE.name} accurate for expats and remote professionals worldwide.
+      </p>
+
+      <div class="grid-2" style="margin-top: 24px;">
+        <div class="card">
+          <h3>General Inquiries &amp; Data Updates</h3>
+          <p style="color:var(--text-secondary); margin: 8px 0 14px;">
+            Send city correction requests, official tax authority links, or new city suggestions directly to our editorial team:
+          </p>
+          <a href={`mailto:${SITE.contactEmail}`} class="btn btn-primary">
+            {SITE.contactEmail}
+          </a>
+        </div>
+
+        <div class="card">
+          <h3>What to Include in a City Correction</h3>
+          <ul style="padding-left: 20px; margin: 10px 0 0; color:var(--text-secondary); display:grid; gap:6px;">
+            <li>City name and tax year / effective date</li>
+            <li>Official government tax or payroll reference link</li>
+            <li>Specific metric (income tax band, social cap, or average rent tier)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

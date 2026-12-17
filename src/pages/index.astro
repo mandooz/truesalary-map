@@ -1,0 +1,367 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import OfferSimulator from '../components/OfferSimulator.astro';
+import GlobalLeaderboard from '../components/GlobalLeaderboard.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateBanner from '../components/AffiliateBanner.astro';
+import {
+  CITIES,
+  CITY_MAP,
+  FEATURED_PAIRS,
+  FX_RATES,
+  REGIONS,
+} from '../lib/data';
+import { calculateOffer, findWinner } from '../lib/calculator';
+import { formatDateShort, formatLocalCurrency, formatUsd } from '../lib/format';
+import { buildWebAppSchema } from '../lib/seo';
+import type { OfferInput } from '../lib/types';
+
+const initialOffers: OfferInput[] = [
+  {
+    id: 'offer-1',
+    label: 'Offer A',
+    citySlug: 'dubai',
+    grossAmount: 360000,
+    offerCurrency: 'AED',
+    payPeriod: 'annual',
+    housing: '1br_center',
+    household: 'single',
+    lifestyle: 'balanced',
+    isRemoteForeign: false,
+  },
+  {
+    id: 'offer-2',
+    label: 'Offer B',
+    citySlug: 'london',
+    grossAmount: 85000,
+    offerCurrency: 'GBP',
+    payPeriod: 'annual',
+    housing: '1br_center',
+    household: 'single',
+    lifestyle: 'balanced',
+    isRemoteForeign: false,
+  },
+];
+
+const presets: Array<{ label: string; offers: OfferInput[] }> = [
+  {
+    label: 'Dubai vs London',
+    offers: initialOffers,
+  },
+  {
+    label: 'Cairo ($60k Remote USD) vs Dubai',
+    offers: [
+      {
+        id: 'offer-1',
+        label: 'Offer A',
+        citySlug: 'cairo',
+        grossAmount: 60000,
+        offerCurrency: 'USD',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'comfortable',
+        isRemoteForeign: true,
+      },
+      {
+        id: 'offer-2',
+        label: 'Offer B',
+        citySlug: 'dubai',
+        grossAmount: 300000,
+        offerCurrency: 'AED',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'balanced',
+        isRemoteForeign: false,
+      },
+    ],
+  },
+  {
+    label: 'Riyadh vs Berlin vs Zurich',
+    offers: [
+      {
+        id: 'offer-1',
+        label: 'Offer A',
+        citySlug: 'riyadh',
+        grossAmount: 300000,
+        offerCurrency: 'SAR',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'balanced',
+        isRemoteForeign: false,
+      },
+      {
+        id: 'offer-2',
+        label: 'Offer B',
+        citySlug: 'berlin',
+        grossAmount: 80000,
+        offerCurrency: 'EUR',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'balanced',
+        isRemoteForeign: false,
+      },
+      {
+        id: 'offer-3',
+        label: 'Offer C',
+        citySlug: 'zurich',
+        grossAmount: 140000,
+        offerCurrency: 'CHF',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'balanced',
+        isRemoteForeign: false,
+      },
+    ],
+  },
+  {
+    label: 'San Francisco vs Austin',
+    offers: [
+      {
+        id: 'offer-1',
+        label: 'Offer A',
+        citySlug: 'san-francisco',
+        grossAmount: 195000,
+        offerCurrency: 'USD',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'balanced',
+        isRemoteForeign: false,
+      },
+      {
+        id: 'offer-2',
+        label: 'Offer B',
+        citySlug: 'austin',
+        grossAmount: 155000,
+        offerCurrency: 'USD',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'balanced',
+        isRemoteForeign: false,
+      },
+    ],
+  },
+  {
+    label: 'Lisbon ($90k Remote USD) vs Berlin',
+    offers: [
+      {
+        id: 'offer-1',
+        label: 'Offer A',
+        citySlug: 'lisbon',
+        grossAmount: 90000,
+        offerCurrency: 'USD',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'balanced',
+        isRemoteForeign: true,
+      },
+      {
+        id: 'offer-2',
+        label: 'Offer B',
+        citySlug: 'berlin',
+        grossAmount: 85000,
+        offerCurrency: 'EUR',
+        payPeriod: 'annual',
+        housing: '1br_center',
+        household: 'single',
+        lifestyle: 'balanced',
+        isRemoteForeign: false,
+      },
+    ],
+  },
+];
+
+const pairPreviews = FEATURED_PAIRS.map((pair) => {
+  const cityA = CITY_MAP[pair.cityA];
+  const cityB = CITY_MAP[pair.cityB];
+  const resA = calculateOffer(
+    {
+      id: 'a',
+      label: cityA.name,
+      citySlug: cityA.slug,
+      grossAmount: pair.defaultSalaryA,
+      offerCurrency: cityA.currency,
+      payPeriod: 'annual',
+      housing: '1br_center',
+      household: 'single',
+      lifestyle: 'balanced',
+      isRemoteForeign: false,
+    },
+    cityA,
+    FX_RATES
+  );
+  const resB = calculateOffer(
+    {
+      id: 'b',
+      label: cityB.name,
+      citySlug: cityB.slug,
+      grossAmount: pair.defaultSalaryB,
+      offerCurrency: cityB.currency,
+      payPeriod: 'annual',
+      housing: '1br_center',
+      household: 'single',
+      lifestyle: 'balanced',
+      isRemoteForeign: false,
+    },
+    cityB,
+    FX_RATES
+  );
+  const { winner, annualDeltaUsd } = findWinner([resA, resB]);
+  return { pair, cityA, cityB, winner, annualDeltaUsd };
+});
+
+const fxDate = formatDateShort(FX_RATES.updatedAt);
+---
+
+<BaseLayout
+  title="TrueSalaryMap — Global Offer Reality & Net Monthly Savings Simulator"
+  description="Stop comparing gross salaries blindly. Simulate exact net take-home pay, real rent, living costs, true monthly savings, and 5-year invested wealth across 33 global cities."
+  canonicalPath="/"
+  schemas={[buildWebAppSchema()]}
+>
+  <section class="hero">
+    <div class="container">
+      <span class="hero-eyebrow">
+        33 Global Cities • Daily Live FX ({fxDate}) • Free Instant Simulator
+      </span>
+      <h1>
+        Stop Comparing Gross Salaries.<br />
+        See Your <span class="brand-accent">True Net Monthly Savings</span>.
+      </h1>
+      <p class="lead">
+        Compare 2 or 3 global job offers—or test earning a remote USD/EUR salary while living abroad. Built for expats, engineers, and remote freelancers who care about what actually hits their brokerage account every month.
+      </p>
+    </div>
+  </section>
+
+  <div class="container">
+    <OfferSimulator
+      id="home-simulator"
+      initialOffers={initialOffers}
+      presets={presets}
+    />
+
+    <AdSlot slotKey="topBanner" format="horizontal" />
+
+    <GlobalLeaderboard />
+
+    <AffiliateBanner
+      heading="Keep More of Your International Salary"
+      ids={['wise', 'payoneer', 'remitly', 'safetywing']}
+    />
+
+    <section class="section" id="comparisons">
+      <div class="section-header">
+        <div>
+          <h2>24 High-Intent City-vs-City Offer Showdowns</h2>
+          <p class="section-sub">
+            Pre-loaded with realistic senior benchmark packages, tax breakdowns, family cost models, and instant interactive customization.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        {pairPreviews.map(({ pair, cityA, cityB, winner, annualDeltaUsd }) => (
+          <a href={`/compare/${pair.slug}`} class="link-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <span class="badge badge-neutral">
+                  {cityA.currency} vs {cityB.currency}
+                </span>
+                <span class="badge badge-positive num">
+                  {winner.city.name} +{formatUsd(annualDeltaUsd)}/yr
+                </span>
+              </div>
+              <div class="link-card-title">
+                {cityA.name} vs {cityB.name}
+              </div>
+              <div class="link-card-sub" style="margin-top:4px;">
+                {pair.angle}
+              </div>
+            </div>
+            <div class="text-muted num" style="font-size:0.78rem; padding-top:8px; border-top:1px solid var(--border);">
+              Benchmark: {formatLocalCurrency(pair.defaultSalaryA, cityA.currency)} vs{' '}
+              {formatLocalCurrency(pair.defaultSalaryB, cityB.currency)}
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <AdSlot slotKey="midContent" format="horizontal" />
+
+    <section class="section" id="cities">
+      <div class="section-header">
+        <div>
+          <h2>Explore All 33 Global City Tax &amp; Cost Guides</h2>
+          <p class="section-sub">
+            Inspect full progressive tax brackets, employee social security caps, 1BR/3BR rent realities, and local salary ladders.
+          </p>
+        </div>
+      </div>
+
+      <div style="display:grid; gap:24px;">
+        {REGIONS.map((region) => {
+          const regionCities = CITIES.filter((c) => c.region === region);
+          return (
+            <div>
+              <h3 style="margin-bottom:12px; color:var(--accent-bright);">
+                {region} ({regionCities.length})
+              </h3>
+              <div class="grid-4">
+                {regionCities.map((city) => {
+                  const res = calculateOffer(
+                    {
+                      id: `dir-${city.slug}`,
+                      label: city.name,
+                      citySlug: city.slug,
+                      grossAmount: city.benchmarkAnnualLocal,
+                      offerCurrency: city.currency,
+                      payPeriod: 'annual',
+                      housing: '1br_center',
+                      household: 'single',
+                      lifestyle: 'balanced',
+                      isRemoteForeign: false,
+                    },
+                    city,
+                    FX_RATES
+                  );
+                  return (
+                    <a href={`/city/${city.slug}`} class="link-card">
+                      <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                          <span class="link-card-title">{city.name}</span>
+                          <span class="badge badge-teal">{city.currency}</span>
+                        </div>
+                        <div class="link-card-sub">{city.country}</div>
+                      </div>
+                      <div style="display:flex; justify-content:space-between; align-items:baseline; font-size:0.82rem; padding-top:8px; border-top:1px solid var(--border);">
+                        <span class="text-muted">1BR Center</span>
+                        <span class="num" style="font-weight:700;">
+                          {formatUsd(res.monthlyRentUsd)}/mo
+                        </span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between; align-items:baseline; font-size:0.82rem;">
+                        <span class="text-muted">Remote Score</span>
+                        <span class="num" style="font-weight:700; color:var(--accent-bright);">
+                          {city.remoteFriendlyScore}/100
+                        </span>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

@@ -1,0 +1,434 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import OfferSimulator from '../../components/OfferSimulator.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import AffiliateBanner from '../../components/AffiliateBanner.astro';
+import {
+  CITIES,
+  CITY_MAP,
+  FX_RATES,
+  getPairsForCity,
+} from '../../lib/data';
+import { calculateOffer, getFxRate } from '../../lib/calculator';
+import {
+  formatDateShort,
+  formatLocalCurrency,
+  formatLocalExact,
+  formatPercent,
+  formatUsd,
+} from '../../lib/format';
+import {
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  type FaqItem,
+} from '../../lib/seo';
+import type { CityData, OfferInput } from '../../lib/types';
+
+export function getStaticPaths() {
+  return CITIES.map((city) => ({
+    params: { slug: city.slug },
+    props: { city },
+  }));
+}
+
+interface Props {
+  city: CityData;
+}
+
+const { city } = Astro.props;
+const fxRate = getFxRate(FX_RATES, city.currency);
+const fxDate = formatDateShort(FX_RATES.updatedAt);
+
+const benchmarkOffer: OfferInput = {
+  id: 'offer-1',
+  label: 'Offer A',
+  citySlug: city.slug,
+  grossAmount: city.benchmarkAnnualLocal,
+  offerCurrency: city.currency,
+  payPeriod: 'annual',
+  housing: '1br_center',
+  household: 'single',
+  lifestyle: 'balanced',
+  isRemoteForeign: false,
+};
+
+const bench = calculateOffer(benchmarkOffer, city, FX_RATES);
+const remote80k = calculateOffer(
+  {
+    ...benchmarkOffer,
+    id: 'remote-80k',
+    grossAmount: 80000,
+    offerCurrency: 'USD',
+    isRemoteForeign: true,
+  },
+  city,
+  FX_RATES
+);
+
+const ladderMultipliers = [0.55, 0.8, 1.0, 1.35, 1.8];
+const ladderTiers = ['Early Career', 'Mid-Level', 'Senior Benchmark', 'Staff / Lead', 'Principal / Director'];
+const salaryLadder = ladderMultipliers.map((mult, idx) => {
+  const rawGross = city.benchmarkAnnualLocal * mult;
+  const roundingUnit = city.benchmarkAnnualLocal >= 1_000_000 ? 100_000 : city.benchmarkAnnualLocal >= 100_000 ? 5_000 : 1_000;
+  const gross = Math.max(roundingUnit, Math.round(rawGross / roundingUnit) * roundingUnit);
+  const res = calculateOffer(
+    { ...benchmarkOffer, id: `tier-${idx}`, grossAmount: gross },
+    city,
+    FX_RATES
+  );
+  return { tier: ladderTiers[idx], res };
+});
+
+const relatedPairs = getPairsForCity(city.slug);
+const peerCities = CITIES.filter(
+  (c) => c.region === city.region && c.slug !== city.slug
+).slice(0, 6);
+
+const maxMarginalTaxRate = Math.max(...city.taxBrackets.map((b) => b.rate)) * 100;
+
+const faqs: FaqItem[] = [
+  {
+    question: `What is the effective income tax and social security rate in ${city.name}?`,
+    answer: `On a benchmark annual salary of ${formatLocalCurrency(city.benchmarkAnnualLocal, city.currency)} (${formatUsd(bench.annualGrossUsd)}) in ${city.name}, the estimated effective income tax rate is ${formatPercent(bench.effectiveTaxPct)} plus ${formatPercent(bench.effectiveSocialPct)} employee social security, for a combined deduction of ${formatPercent(bench.effectiveTotalDeductionPct)}. The top marginal personal income tax bracket is ${formatPercent(maxMarginalTaxRate, 0)}.`,
+  },
+  {
+    question: `How much does it cost to live comfortably in ${city.name} per month?`,
+    answer: `A single expat renting a 1-bedroom city-center apartment in ${city.name} spends roughly ${formatLocalCurrency(city.rent1brCenterLocal, city.currency)} (${formatUsd(bench.monthlyRentUsd)}) on rent, ${formatLocalCurrency(city.monthlyFoodTransportSingleLocal, city.currency)} (${formatUsd(bench.monthlyLivingUsd)}) on food, utilities, and transit, plus ${formatLocalCurrency(city.monthlyHealthcareSingleLocal, city.currency)} (${formatUsd(bench.monthlyHealthUsd)}) on healthcare—totaling ${formatUsd(bench.monthlyTotalCostUsd)}/month. Choosing a 1BR outside the center lowers rent to ${formatLocalCurrency(city.rent1brSuburbLocal, city.currency)} (${formatUsd(city.rent1brSuburbLocal / fxRate)}).`,
+  },
+  {
+    question: `How much can you save monthly in ${city.name} on an $80,000 USD remote salary?`,
+    answer: `Living in ${city.name} while earning $80,000/year remotely in USD leaves an estimated net take-home of ${formatUsd(remote80k.monthlyNetUsd)}/month after local resident tax estimates. Subtracting ${formatUsd(remote80k.monthlyTotalCostUsd)}/month in single balanced living costs yields approximately ${formatUsd(remote80k.monthlySavingsUsd)}/month (${formatUsd(remote80k.annualSavingsUsd)}/year) in true net savings.`,
+  },
+  {
+    question: `How hard is it to get a work or remote visa for ${city.name}?`,
+    answer: `${city.visaEaseNote} TrueSalaryMap rates ${city.name}'s overall remote-work ecosystem at ${city.remoteFriendlyScore}/100.`,
+  },
+  {
+    question: `What salary do you need for a family of four in ${city.name}?`,
+    answer: `A 3-bedroom family apartment in ${city.name} averages ${formatLocalCurrency(city.rent3brFamilyLocal, city.currency)} (${formatUsd(city.rent3brFamilyLocal / fxRate)}) per month. Including food, transit, and health coverage for a couple with 2 children, total baseline monthly expenses are around ${formatUsd((city.rent3brFamilyLocal + city.monthlyFoodTransportSingleLocal * 2.35 + city.monthlyHealthcareSingleLocal * 2.6) / fxRate)}/month before schooling or savings.`,
+  },
+];
+
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: `${city.name} Salary & Tax`, path: `/city/${city.slug}` },
+];
+---
+
+<BaseLayout
+  title={`${city.name} Salary, Tax & True Net Savings Calculator (2026)`}
+  description={`Calculate net take-home pay, progressive income tax (${formatPercent(bench.effectiveTotalDeductionPct)} eff. at benchmark), 1BR/3BR rent, and real monthly USD savings in ${city.name}, ${city.country}.`}
+  canonicalPath={`/city/${city.slug}`}
+  schemas={[buildBreadcrumbSchema(breadcrumbs), buildFaqSchema(faqs)]}
+>
+  <section class="hero">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span>{city.region}</span>
+        <span>/</span>
+        <span>{city.name}</span>
+      </nav>
+
+      <span class="hero-eyebrow">
+        {city.country} • {city.currency} (1 USD = {fxRate.toFixed(fxRate >= 20 ? 1 : 2)} {city.currency}) • Updated {fxDate}
+      </span>
+      <h1>
+        {city.name} Take-Home Pay, Tax &amp; <span class="brand-accent">True Net Savings</span>
+      </h1>
+      <p class="lead">
+        Model your exact {city.name} job offer or foreign USD/EUR remote contract after {city.country} income tax, employee payroll deductions, housing, healthcare, and inflation realities.
+      </p>
+
+      <div class="grid-4" style="margin-top: 22px;">
+        <div class="kpi-card">
+          <div class="kpi-label">Benchmark Tax + Social</div>
+          <div class="kpi-value" style="color:var(--warning);">
+            {formatPercent(bench.effectiveTotalDeductionPct)}
+          </div>
+          <div class="kpi-note">
+            At {formatLocalCurrency(city.benchmarkAnnualLocal, city.currency)}/yr ({formatPercent(maxMarginalTaxRate, 0)} top bracket)
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">1BR City-Center Rent</div>
+          <div class="kpi-value">{formatUsd(bench.monthlyRentUsd)}/mo</div>
+          <div class="kpi-note">
+            {formatLocalCurrency(city.rent1brCenterLocal, city.currency)} • Suburb: {formatUsd(city.rent1brSuburbLocal / fxRate)}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Benchmark True Savings</div>
+          <div class={`kpi-value ${bench.monthlySavingsUsd >= 0 ? 'text-positive' : 'text-negative'}`}>
+            {formatUsd(bench.monthlySavingsUsd, true)}/mo
+          </div>
+          <div class="kpi-note">
+            5-yr @ 7%: {formatUsd(bench.fiveYearProjectedUsd)}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Remote Score &amp; Inflation</div>
+          <div class="kpi-value" style="color:var(--accent-bright);">
+            {city.remoteFriendlyScore}/100
+          </div>
+          <div class="kpi-note">
+            Annual CPI inflation: ~{formatPercent(city.inflationPct)}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <OfferSimulator
+      id={`city-sim-${city.slug}`}
+      initialOffers={[benchmarkOffer]}
+      heading={`Interactive ${city.name} Take-Home & Net Savings Calculator`}
+      subheading={`Adjust gross pay, toggle a USD/EUR remote contract, or click "+ Compare Against 2nd City" to pit ${city.name} against any global hub.`}
+    />
+
+    <AdSlot slotKey="topBanner" format="horizontal" />
+
+    <section class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h2>{city.name} Income Tax Brackets &amp; Payroll Rules</h2>
+          <p class="section-sub" style="margin-bottom: 14px;">
+            Progressive annual marginal bands in {city.currency} plus employee social security contributions.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Annual Taxable Band ({city.currency})</th>
+                  <th class="text-right">Marginal Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {city.taxBrackets.map((bracket, idx) => {
+                  const prev = idx === 0 ? 0 : (city.taxBrackets[idx - 1].upToAnnualLocal ?? 0);
+                  const rangeLabel =
+                    bracket.upToAnnualLocal === null
+                      ? prev === 0
+                        ? 'All Income'
+                        : `Above ${formatLocalExact(prev, city.currency)}`
+                      : `${formatLocalExact(prev, city.currency)} – ${formatLocalExact(bracket.upToAnnualLocal, city.currency)}`;
+                  return (
+                    <tr>
+                      <td class="num">{rangeLabel}</td>
+                      <td class="text-right num">
+                        <strong>{formatPercent(bracket.rate * 100)}</strong>
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr style="background:var(--bg-subtle);">
+                  <td>
+                    <strong>Employee Social Security / Payroll</strong>
+                    <div class="text-muted" style="font-size:0.78rem;">
+                      {city.socialRatePct === 0
+                        ? '0% employee payroll contribution for expats'
+                        : city.socialCapAnnualLocal > 0
+                          ? `Capped at ${formatLocalExact(city.socialCapAnnualLocal, city.currency)}/yr`
+                          : 'Applied across gross earnings (uncapped)'}
+                    </div>
+                  </td>
+                  <td class="text-right num">
+                    <strong>{formatPercent(city.socialRatePct)}</strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Monthly Cost of Living in {city.name}</h2>
+          <p class="section-sub" style="margin-bottom: 14px;">
+            Baseline monthly expenses converted at live FX ({fxDate}).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Expense Category</th>
+                  <th class="text-right">Local ({city.currency})</th>
+                  <th class="text-right">USD Equiv.</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1BR Apartment (City Center)</td>
+                  <td class="text-right num">{formatLocalExact(city.rent1brCenterLocal, city.currency)}</td>
+                  <td class="text-right num"><strong>{formatUsd(city.rent1brCenterLocal / fxRate)}</strong></td>
+                </tr>
+                <tr>
+                  <td>1BR Apartment (Outside Center)</td>
+                  <td class="text-right num">{formatLocalExact(city.rent1brSuburbLocal, city.currency)}</td>
+                  <td class="text-right num"><strong>{formatUsd(city.rent1brSuburbLocal / fxRate)}</strong></td>
+                </tr>
+                <tr>
+                  <td>3BR Family Apartment</td>
+                  <td class="text-right num">{formatLocalExact(city.rent3brFamilyLocal, city.currency)}</td>
+                  <td class="text-right num"><strong>{formatUsd(city.rent3brFamilyLocal / fxRate)}</strong></td>
+                </tr>
+                <tr>
+                  <td>Food, Utilities &amp; Transit (Single)</td>
+                  <td class="text-right num">{formatLocalExact(city.monthlyFoodTransportSingleLocal, city.currency)}</td>
+                  <td class="text-right num"><strong>{formatUsd(city.monthlyFoodTransportSingleLocal / fxRate)}</strong></td>
+                </tr>
+                <tr>
+                  <td>Healthcare / Insurance (Single)</td>
+                  <td class="text-right num">{formatLocalExact(city.monthlyHealthcareSingleLocal, city.currency)}</td>
+                  <td class="text-right num"><strong>{formatUsd(city.monthlyHealthcareSingleLocal / fxRate)}</strong></td>
+                </tr>
+                <tr style="background:var(--accent-soft);">
+                  <td><strong>Total Single Baseline (1BR Center)</strong></td>
+                  <td class="text-right num">
+                    <strong>{formatLocalExact(bench.monthlyTotalCostLocal, city.currency)}</strong>
+                  </td>
+                  <td class="text-right num">
+                    <strong>{formatUsd(bench.monthlyTotalCostUsd)}/mo</strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>{city.name} Salary Ladder: Gross vs True Net Savings</h2>
+          <p class="section-sub">
+            How progressive taxes and fixed living costs scale across five career levels in {city.name} (Single, 1BR Center, Balanced).
+          </p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Role Tier</th>
+              <th class="text-right">Annual Gross ({city.currency})</th>
+              <th class="text-right">USD Equiv.</th>
+              <th class="text-right">Eff. Tax + Social</th>
+              <th class="text-right">Net / Month</th>
+              <th class="text-right">True Savings / Mo</th>
+              <th class="text-right">5-Yr @ 7%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {salaryLadder.map(({ tier, res }) => (
+              <tr>
+                <td><strong>{tier}</strong></td>
+                <td class="text-right num">{formatLocalCurrency(res.annualGrossLocal, city.currency)}</td>
+                <td class="text-right num">{formatUsd(res.annualGrossUsd)}</td>
+                <td class="text-right num">{formatPercent(res.effectiveTotalDeductionPct)}</td>
+                <td class="text-right num">{formatUsd(res.monthlyNetUsd)}</td>
+                <td class={`text-right num ${res.monthlySavingsUsd >= 0 ? 'text-positive' : 'text-negative'}`}>
+                  <strong>{formatUsd(res.monthlySavingsUsd, true)}</strong>
+                </td>
+                <td class="text-right num">{formatUsd(res.fiveYearProjectedUsd)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Key Financial &amp; Expat Realities in {city.name}</h3>
+          <ul style="padding-left: 20px; margin: 12px 0 0; display:grid; gap:10px; color:var(--text-secondary);">
+            {city.highlights.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Visa Access &amp; Remote Work Notes</h3>
+          <p style="color:var(--text-secondary); margin: 10px 0 14px;">
+            {city.visaEaseNote}
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <span class="badge badge-teal">Remote Score: {city.remoteFriendlyScore}/100</span>
+            <span class="badge badge-neutral">Inflation: ~{formatPercent(city.inflationPct)}/yr</span>
+            <span class="badge badge-neutral">Region: {city.region}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <AffiliateBanner
+      heading={`Banking, Transfers & Insurance for ${city.name} Expats`}
+      ids={['wise', 'payoneer', 'safetywing']}
+    />
+
+    {
+      relatedPairs.length > 0 && (
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h2>Popular {city.name} Offer Comparisons</h2>
+              <p class="section-sub">Jump directly into pre-loaded side-by-side simulations involving {city.name}.</p>
+            </div>
+          </div>
+          <div class="grid-3">
+            {relatedPairs.map((pair) => {
+              const otherSlug = pair.cityA === city.slug ? pair.cityB : pair.cityA;
+              const other = CITY_MAP[otherSlug];
+              return (
+                <a href={`/compare/${pair.slug}`} class="link-card">
+                  <div class="link-card-title">
+                    {CITY_MAP[pair.cityA].name} vs {CITY_MAP[pair.cityB].name}
+                  </div>
+                  <div class="link-card-sub">{pair.headline}</div>
+                  <span class="badge badge-teal" style="align-self:flex-start;">
+                    Compare with {other.name} &rarr;
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )
+    }
+
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>Frequently Asked Questions — {city.name} Salaries &amp; Cost of Living</h2>
+        </div>
+      </div>
+      <div class="faq-list">
+        {faqs.map((faq, idx) => (
+          <details class="faq-item" open={idx === 0}>
+            <summary>{faq.question}</summary>
+            <p>{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="section">
+      <h3 style="margin-bottom: 12px;">Explore Other {city.region} Hubs</h3>
+      <div class="grid-3">
+        {peerCities.map((peer) => (
+          <a href={`/city/${peer.slug}`} class="link-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="link-card-title">{peer.name}</span>
+              <span class="badge badge-neutral">{peer.currency}</span>
+            </div>
+            <div class="link-card-sub">{peer.country} • Remote Score {peer.remoteFriendlyScore}/100</div>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

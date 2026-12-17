@@ -1,0 +1,256 @@
+---
+import {
+  CITIES,
+  CITY_MAP,
+  FX_RATES,
+  getAllCurrencies,
+} from '../lib/data';
+import {
+  HOUSING_LABELS,
+  HOUSEHOLD_LABELS,
+  LIFESTYLE_LABELS,
+  calculateOffer,
+  findWinner,
+} from '../lib/calculator';
+import {
+  formatLocalCurrency,
+  formatPercent,
+  formatUsd,
+} from '../lib/format';
+import type { OfferInput } from '../lib/types';
+import type { SimulatorPayload } from '../scripts/simulator-client';
+
+interface PresetOption {
+  label: string;
+  offers: OfferInput[];
+}
+
+interface Props {
+  id?: string;
+  initialOffers: OfferInput[];
+  presets?: PresetOption[];
+  heading?: string;
+  subheading?: string;
+}
+
+const {
+  id = 'tsm-main-sim',
+  initialOffers,
+  presets = [],
+  heading = 'Offer Reality & Net Savings Simulator',
+  subheading = 'Compare up to 3 global offers side-by-side after progressive income tax, social security, rent, healthcare, and daily living costs.',
+} = Astro.props;
+
+const currencies = getAllCurrencies();
+
+const initialResults = initialOffers.map((offer) => {
+  const city = CITY_MAP[offer.citySlug] ?? CITIES[0];
+  return calculateOffer(offer, city, FX_RATES);
+});
+
+const { winner, runnerUp, annualDeltaUsd, fiveYearDeltaUsd, isTie } =
+  findWinner(initialResults);
+
+const payload: SimulatorPayload = {
+  cities: CITIES,
+  fx: FX_RATES,
+  currencies,
+  initialOffers,
+  presets,
+};
+---
+
+<section class="card-elevated" id={id} data-tsm-simulator aria-label={heading}>
+  <script type="application/json" data-tsm-payload set:html={JSON.stringify(payload)} />
+
+  <div class="section-header" style="margin-bottom: 16px;">
+    <div>
+      <h2 style="margin-bottom: 4px;">{heading}</h2>
+      <p class="section-sub">{subheading}</p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn btn-secondary btn-sm" data-sim-add hidden={initialOffers.length >= 3}>
+        {initialOffers.length === 1 ? '+ Compare Against 2nd City' : '+ Add 3rd Offer'}
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" data-sim-sync hidden={initialOffers.length < 2}>
+        Match Offer A Lifestyle
+      </button>
+    </div>
+  </div>
+
+  {
+    presets.length > 0 && (
+      <div class="preset-bar" aria-label="Quick comparison presets">
+        <span class="text-muted" style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">
+          Quick Scenarios:
+        </span>
+        {presets.map((preset, idx) => (
+          <button
+            type="button"
+            class={`preset-chip${idx === 0 ? ' is-active' : ''}`}
+            data-sim-preset={idx}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  <div class="sim-offers-grid" data-sim-offers data-count={initialOffers.length}>
+    {
+      initialResults.map((res) => (
+        <div class="offer-card" data-offer-id={res.input.id}>
+          <div class="offer-card-head">
+            <span class="offer-tag">{res.input.label}</span>
+          </div>
+          <div style="font-weight:800; font-size:1.1rem;">
+            {res.city.name}, {res.city.country}
+          </div>
+          <div class="text-muted" style="font-size:0.85rem;">
+            Gross: {formatLocalCurrency(res.annualGrossOfferCurrency, res.input.offerCurrency)}/yr •{' '}
+            {HOUSING_LABELS[res.input.housing]} • {HOUSEHOLD_LABELS[res.input.household]} •{' '}
+            {LIFESTYLE_LABELS[res.input.lifestyle]}
+          </div>
+          <div class="offer-metrics-strip">
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">Net Take-Home</div>
+              <div class="mini-kpi-val">{formatUsd(res.monthlyNetUsd)}/mo</div>
+              <div class="mini-kpi-sub">
+                {formatLocalCurrency(res.monthlyNetLocal, res.city.currency)} •{' '}
+                {formatPercent(res.effectiveTotalDeductionPct)} tax
+              </div>
+            </div>
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">True Net Savings</div>
+              <div class={`mini-kpi-val ${res.monthlySavingsUsd >= 0 ? 'text-positive' : 'text-negative'}`}>
+                {formatUsd(res.monthlySavingsUsd)}/mo
+              </div>
+              <div class="mini-kpi-sub">
+                5yr @ 7%: {formatUsd(res.fiveYearProjectedUsd)}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="winner-banner">
+    <div data-sim-winner>
+      {
+        runnerUp ? (
+          <div>
+            <span class="badge badge-positive">
+              {isTie
+                ? 'Virtual Tie'
+                : `Winner • Saves +${formatUsd(annualDeltaUsd)}/yr more`}
+            </span>
+            <div class="winner-title">
+              {isTie
+                ? `${winner.city.name} and ${runnerUp.city.name} net nearly the same`
+                : `${winner.input.label} (${winner.city.name}) wins by +${formatUsd(annualDeltaUsd)}/yr`}
+            </div>
+            <div class="winner-sub">
+              5-year invested advantage at 7% annual return: <strong>+{formatUsd(fiveYearDeltaUsd)}</strong>.
+            </div>
+          </div>
+        ) : (
+          <div>
+            <span class="badge badge-positive">Offer Reality Snapshot</span>
+            <div class="winner-title">
+              {winner.city.name}: {formatUsd(winner.monthlySavingsUsd)}/mo true savings ({formatUsd(winner.annualSavingsUsd)}/yr)
+            </div>
+            <div class="winner-sub">
+              5-year invested projection at 7% annual return: <strong>{formatUsd(winner.fiveYearProjectedUsd)}</strong>.
+            </div>
+          </div>
+        )
+      }
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <button type="button" class="btn btn-primary" data-sim-download>
+        Download Shareable PNG Card
+      </button>
+      <button type="button" class="btn btn-secondary" data-sim-copy>
+        Copy Text Summary
+      </button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 18px;">
+    <h3 style="margin-bottom: 12px;">Monthly Gross Cash-Flow Breakdown (USD)</h3>
+    <div data-sim-chart>
+      <p class="text-muted" style="margin:0; font-size:0.88rem;">
+        Interactive visual breakdown loads automatically.
+      </p>
+    </div>
+  </div>
+
+  <div class="table-wrap" data-sim-table>
+    <table>
+      <thead>
+        <tr>
+          <th>Cash-Flow Metric</th>
+          {initialResults.map((r) => (
+            <th class="text-right">
+              {r.input.label} — {r.city.name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Annual Gross</td>
+          {initialResults.map((r) => (
+            <td class="text-right num">
+              {formatUsd(r.annualGrossUsd)} ({formatLocalCurrency(r.annualGrossOfferCurrency, r.input.offerCurrency)})
+            </td>
+          ))}
+        </tr>
+        <tr>
+          <td>Effective Tax &amp; Social</td>
+          {initialResults.map((r) => (
+            <td class="text-right num">{formatPercent(r.effectiveTotalDeductionPct)}</td>
+          ))}
+        </tr>
+        <tr>
+          <td>Net Take-Home / Month</td>
+          {initialResults.map((r) => (
+            <td class="text-right num">{formatUsd(r.monthlyNetUsd)}</td>
+          ))}
+        </tr>
+        <tr>
+          <td>Monthly Living Costs</td>
+          {initialResults.map((r) => (
+            <td class="text-right num">-{formatUsd(r.monthlyTotalCostUsd)}</td>
+          ))}
+        </tr>
+        <tr>
+          <td><strong>TRUE Net Monthly Savings</strong></td>
+          {initialResults.map((r) => (
+            <td class={`text-right num ${r.monthlySavingsUsd >= 0 ? 'text-positive' : 'text-negative'}`}>
+              <strong>{formatUsd(r.monthlySavingsUsd, true)}/mo</strong>
+            </td>
+          ))}
+        </tr>
+        <tr>
+          <td><strong>5-Year Invested Savings (@ 7%)</strong></td>
+          {initialResults.map((r) => (
+            <td class="text-right num"><strong>{formatUsd(r.fiveYearProjectedUsd)}</strong></td>
+          ))}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="text-muted" style="font-size:0.78rem; margin:12px 0 0;">
+    Note: Estimates apply single-earner progressive statutory brackets and standard employee payroll caps. Special expat regimes (e.g., Netherlands 30% ruling, Spain Beckham Law, Polish B2B, or local tax-free allowances) can improve net take-home further.
+  </p>
+</section>
+
+<script>
+  import { initSimulators } from '../scripts/simulator-client';
+  initSimulators();
+</script>

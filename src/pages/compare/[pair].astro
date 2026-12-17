@@ -1,0 +1,399 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import OfferSimulator from '../../components/OfferSimulator.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import AffiliateBanner from '../../components/AffiliateBanner.astro';
+import {
+  CITY_MAP,
+  FEATURED_PAIRS,
+  FX_RATES,
+} from '../../lib/data';
+import { calculateOffer, findWinner } from '../../lib/calculator';
+import {
+  formatDateShort,
+  formatLocalCurrency,
+  formatPercent,
+  formatUsd,
+} from '../../lib/format';
+import {
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  type FaqItem,
+} from '../../lib/seo';
+import type {
+  CityData,
+  FeaturedPair,
+  HouseholdSize,
+  HousingTier,
+  OfferInput,
+} from '../../lib/types';
+
+export function getStaticPaths() {
+  return FEATURED_PAIRS.map((pair) => ({
+    params: { pair: pair.slug },
+    props: {
+      pair,
+      cityA: CITY_MAP[pair.cityA],
+      cityB: CITY_MAP[pair.cityB],
+    },
+  }));
+}
+
+interface Props {
+  pair: FeaturedPair;
+  cityA: CityData;
+  cityB: CityData;
+}
+
+const { pair, cityA, cityB } = Astro.props;
+const fxDate = formatDateShort(FX_RATES.updatedAt);
+
+const initialOffers: OfferInput[] = [
+  {
+    id: 'offer-1',
+    label: 'Offer A',
+    citySlug: cityA.slug,
+    grossAmount: pair.defaultSalaryA,
+    offerCurrency: cityA.currency,
+    payPeriod: 'annual',
+    housing: '1br_center',
+    household: 'single',
+    lifestyle: 'balanced',
+    isRemoteForeign: false,
+  },
+  {
+    id: 'offer-2',
+    label: 'Offer B',
+    citySlug: cityB.slug,
+    grossAmount: pair.defaultSalaryB,
+    offerCurrency: cityB.currency,
+    payPeriod: 'annual',
+    housing: '1br_center',
+    household: 'single',
+    lifestyle: 'balanced',
+    isRemoteForeign: false,
+  },
+];
+
+const resA = calculateOffer(initialOffers[0], cityA, FX_RATES);
+const resB = calculateOffer(initialOffers[1], cityB, FX_RATES);
+const { winner, runnerUp, annualDeltaUsd, fiveYearDeltaUsd, isTie } = findWinner([
+  resA,
+  resB,
+]);
+
+const scenarios: Array<{
+  title: string;
+  housing: HousingTier;
+  household: HouseholdSize;
+}> = [
+  { title: 'Single (1BR Center)', housing: '1br_center', household: 'single' },
+  { title: 'Single (1BR Suburb)', housing: '1br_suburb', household: 'single' },
+  { title: 'Couple (1BR Center)', housing: '1br_center', household: 'couple' },
+  { title: 'Family + 2 Kids (3BR)', housing: '3br_family', household: 'family_2_kids' },
+];
+
+const scenarioRows = scenarios.map((sc) => {
+  const a = calculateOffer(
+    { ...initialOffers[0], housing: sc.housing, household: sc.household },
+    cityA,
+    FX_RATES
+  );
+  const b = calculateOffer(
+    { ...initialOffers[1], housing: sc.housing, household: sc.household },
+    cityB,
+    FX_RATES
+  );
+  const diff = a.monthlySavingsUsd - b.monthlySavingsUsd;
+  return {
+    title: sc.title,
+    a,
+    b,
+    winnerName: Math.abs(diff) < 10 ? 'Tie' : diff > 0 ? cityA.name : cityB.name,
+    monthlyDiffAbs: Math.abs(diff),
+  };
+});
+
+const remote100A = calculateOffer(
+  {
+    ...initialOffers[0],
+    grossAmount: 100000,
+    offerCurrency: 'USD',
+    isRemoteForeign: true,
+  },
+  cityA,
+  FX_RATES
+);
+const remote100B = calculateOffer(
+  {
+    ...initialOffers[1],
+    grossAmount: 100000,
+    offerCurrency: 'USD',
+    isRemoteForeign: true,
+  },
+  cityB,
+  FX_RATES
+);
+
+const relatedPairs = FEATURED_PAIRS.filter(
+  (p) =>
+    p.slug !== pair.slug &&
+    (p.cityA === cityA.slug ||
+      p.cityB === cityA.slug ||
+      p.cityA === cityB.slug ||
+      p.cityB === cityB.slug)
+).slice(0, 6);
+
+const faqs: FaqItem[] = [
+  {
+    question: `Is it financially better to work in ${cityA.name} or ${cityB.name}?`,
+    answer: isTie
+      ? `At benchmark salaries (${formatLocalCurrency(pair.defaultSalaryA, cityA.currency)} in ${cityA.name} vs ${formatLocalCurrency(pair.defaultSalaryB, cityB.currency)} in ${cityB.name}), both cities deliver nearly identical net monthly savings for a single earner. Your housing choice, career ceiling, and visa path will decide the winner.`
+      : `At benchmark senior offers (${formatLocalCurrency(pair.defaultSalaryA, cityA.currency)} in ${cityA.name} vs ${formatLocalCurrency(pair.defaultSalaryB, cityB.currency)} in ${cityB.name}), ${winner.city.name} generates approximately ${formatUsd(annualDeltaUsd)}/year more in true net savings than ${runnerUp?.city.name ?? ''}. Invested at 7% annually, that equals a ${formatUsd(fiveYearDeltaUsd)} wealth advantage over 5 years.`,
+  },
+  {
+    question: `How do taxes compare between ${cityA.name} and ${cityB.name}?`,
+    answer: `On the benchmark offers above, ${cityA.name} carries an effective tax + social security burden of ${formatPercent(resA.effectiveTotalDeductionPct)} (${formatPercent(resA.effectiveTaxPct)} income tax + ${formatPercent(resA.effectiveSocialPct)} social), whereas ${cityB.name} carries ${formatPercent(resB.effectiveTotalDeductionPct)} (${formatPercent(resB.effectiveTaxPct)} income tax + ${formatPercent(resB.effectiveSocialPct)} social).`,
+  },
+  {
+    question: `How much cheaper is rent in ${cityA.name} vs ${cityB.name}?`,
+    answer: `A 1-bedroom city-center apartment averages ${formatUsd(resA.monthlyRentUsd)}/month (${formatLocalCurrency(cityA.rent1brCenterLocal, cityA.currency)}) in ${cityA.name}, compared with ${formatUsd(resB.monthlyRentUsd)}/month (${formatLocalCurrency(cityB.rent1brCenterLocal, cityB.currency)}) in ${cityB.name}—a monthly rent difference of ${formatUsd(Math.abs(resA.monthlyRentUsd - resB.monthlyRentUsd))}.`,
+  },
+  {
+    question: `What if I earn a $100,000 USD remote salary in ${cityA.name} vs ${cityB.name}?`,
+    answer: `On an identical $100,000/yr USD remote income, living in ${cityA.name} saves roughly ${formatUsd(remote100A.monthlySavingsUsd)}/month (${formatUsd(remote100A.fiveYearProjectedUsd)} in 5 years @ 7%), compared with ${formatUsd(remote100B.monthlySavingsUsd)}/month (${formatUsd(remote100B.fiveYearProjectedUsd)} in 5 years @ 7%) in ${cityB.name}.`,
+  },
+  {
+    question: `Which city is better for families relocating with children?`,
+    answer: `For a family of four renting a 3-bedroom apartment, ${cityA.name}'s total baseline monthly living cost is roughly ${formatUsd(scenarioRows[3].a.monthlyTotalCostUsd)}/month vs ${formatUsd(scenarioRows[3].b.monthlyTotalCostUsd)}/month in ${cityB.name} (excluding private international school tuition).`,
+  },
+];
+
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: `${cityA.name} vs ${cityB.name}`, path: `/compare/${pair.slug}` },
+];
+---
+
+<BaseLayout
+  title={`${cityA.name} vs ${cityB.name} Salary & Net Savings Comparison (2026)`}
+  description={`${pair.headline} Compare ${cityA.name} (${formatLocalCurrency(pair.defaultSalaryA, cityA.currency)}) vs ${cityB.name} (${formatLocalCurrency(pair.defaultSalaryB, cityB.currency)}) after tax, rent, and living costs.`}
+  canonicalPath={`/compare/${pair.slug}`}
+  schemas={[buildBreadcrumbSchema(breadcrumbs), buildFaqSchema(faqs)]}
+>
+  <section class="hero">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span>Comparisons</span>
+        <span>/</span>
+        <span>{cityA.name} vs {cityB.name}</span>
+      </nav>
+
+      <span class="hero-eyebrow">
+        City-vs-City Offer Reality • Live FX ({fxDate})
+      </span>
+      <h1>
+        {cityA.name} vs {cityB.name}: <span class="brand-accent">True Net Monthly Savings</span>
+      </h1>
+      <p class="lead">
+        {pair.headline} — {pair.angle}
+      </p>
+
+      <div class="grid-4" style="margin-top: 22px;">
+        <div class="kpi-card">
+          <div class="kpi-label">Benchmark Verdict</div>
+          <div class="kpi-value text-positive">
+            {isTie ? 'Virtual Tie' : `${winner.city.name} Wins`}
+          </div>
+          <div class="kpi-note">
+            {isTie
+              ? 'Within $50/yr net savings'
+              : `Saves +${formatUsd(annualDeltaUsd)}/yr more`}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">5-Year Wealth Gap (@ 7%)</div>
+          <div class="kpi-value" style="color:var(--accent-bright);">
+            +{formatUsd(fiveYearDeltaUsd)}
+          </div>
+          <div class="kpi-note">
+            Compounded monthly savings difference
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tax + Social Burden</div>
+          <div class="kpi-value" style="font-size:1.3rem;">
+            {formatPercent(resA.effectiveTotalDeductionPct)} vs {formatPercent(resB.effectiveTotalDeductionPct)}
+          </div>
+          <div class="kpi-note">
+            {cityA.name} vs {cityB.name}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">1BR Center Rent (USD)</div>
+          <div class="kpi-value" style="font-size:1.3rem;">
+            {formatUsd(resA.monthlyRentUsd)} vs {formatUsd(resB.monthlyRentUsd)}
+          </div>
+          <div class="kpi-note">
+            {cityA.name} vs {cityB.name} monthly
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <OfferSimulator
+      id={`compare-sim-${pair.slug}`}
+      initialOffers={initialOffers}
+      heading={`Customize Your ${cityA.name} vs ${cityB.name} Offers`}
+      subheading="Edit salaries, switch either offer to a remote USD/EUR contract, or add a 3rd city to compare side-by-side."
+    />
+
+    <AdSlot slotKey="topBanner" format="horizontal" />
+
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>How Household &amp; Housing Choices Shift the Winner</h2>
+          <p class="section-sub">
+            Net monthly USD savings across four real-world living setups at benchmark salaries ({formatLocalCurrency(pair.defaultSalaryA, cityA.currency)} vs {formatLocalCurrency(pair.defaultSalaryB, cityB.currency)}).
+          </p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Living Setup</th>
+              <th class="text-right">{cityA.name} Living Costs</th>
+              <th class="text-right">{cityA.name} Net Savings/mo</th>
+              <th class="text-right">{cityB.name} Living Costs</th>
+              <th class="text-right">{cityB.name} Net Savings/mo</th>
+              <th class="text-right">Monthly Edge</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scenarioRows.map((row) => (
+              <tr>
+                <td><strong>{row.title}</strong></td>
+                <td class="text-right num">-{formatUsd(row.a.monthlyTotalCostUsd)}</td>
+                <td class={`text-right num ${row.a.monthlySavingsUsd >= 0 ? 'text-positive' : 'text-negative'}`}>
+                  <strong>{formatUsd(row.a.monthlySavingsUsd, true)}</strong>
+                </td>
+                <td class="text-right num">-{formatUsd(row.b.monthlyTotalCostUsd)}</td>
+                <td class={`text-right num ${row.b.monthlySavingsUsd >= 0 ? 'text-positive' : 'text-negative'}`}>
+                  <strong>{formatUsd(row.b.monthlySavingsUsd, true)}</strong>
+                </td>
+                <td class="text-right num">
+                  <span class="badge badge-teal">
+                    {row.winnerName === 'Tie' ? 'Tie' : `${row.winnerName} +${formatUsd(row.monthlyDiffAbs)}`}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2>Same $100,000/yr Remote USD Contract: {cityA.name} vs {cityB.name}</h2>
+        <p class="section-sub" style="margin-bottom: 16px;">
+          If your job is location-independent and pays $100,000/yr in USD, here is how far that exact paycheck stretches in each city (Single, 1BR Center, Balanced):
+        </p>
+        <div class="grid-2">
+          <div class="mini-kpi">
+            <div class="mini-kpi-label">{cityA.name} on $100k Remote USD</div>
+            <div class={`mini-kpi-val ${remote100A.monthlySavingsUsd >= 0 ? 'text-positive' : 'text-negative'}`}>
+              {formatUsd(remote100A.monthlySavingsUsd, true)}/mo saved
+            </div>
+            <div class="mini-kpi-sub">
+              Tax + Social {formatPercent(remote100A.effectiveTotalDeductionPct)} • Living -{formatUsd(remote100A.monthlyTotalCostUsd)}/mo • 5-yr @ 7%: {formatUsd(remote100A.fiveYearProjectedUsd)}
+            </div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-label">{cityB.name} on $100k Remote USD</div>
+            <div class={`mini-kpi-val ${remote100B.monthlySavingsUsd >= 0 ? 'text-positive' : 'text-negative'}`}>
+              {formatUsd(remote100B.monthlySavingsUsd, true)}/mo saved
+            </div>
+            <div class="mini-kpi-sub">
+              Tax + Social {formatPercent(remote100B.effectiveTotalDeductionPct)} • Living -{formatUsd(remote100B.monthlyTotalCostUsd)}/mo • 5-yr @ 7%: {formatUsd(remote100B.fiveYearProjectedUsd)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Why Choose {cityA.name} ({cityA.country})</h3>
+          <ul style="padding-left: 20px; margin: 10px 0 14px; display:grid; gap:8px; color:var(--text-secondary);">
+            {cityA.highlights.map((h) => <li>{h}</li>)}
+          </ul>
+          <p class="text-muted" style="font-size:0.84rem; margin:0 0 14px;">
+            <strong>Visa Snapshot:</strong> {cityA.visaEaseNote}
+          </p>
+          <a href={`/city/${cityA.slug}`} class="btn btn-secondary btn-sm">
+            Full {cityA.name} Tax &amp; Cost Guide &rarr;
+          </a>
+        </div>
+
+        <div class="card">
+          <h3>Why Choose {cityB.name} ({cityB.country})</h3>
+          <ul style="padding-left: 20px; margin: 10px 0 14px; display:grid; gap:8px; color:var(--text-secondary);">
+            {cityB.highlights.map((h) => <li>{h}</li>)}
+          </ul>
+          <p class="text-muted" style="font-size:0.84rem; margin:0 0 14px;">
+            <strong>Visa Snapshot:</strong> {cityB.visaEaseNote}
+          </p>
+          <a href={`/city/${cityB.slug}`} class="btn btn-secondary btn-sm">
+            Full {cityB.name} Tax &amp; Cost Guide &rarr;
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <AffiliateBanner
+      heading={`Moving Money Between ${cityA.currency} and ${cityB.currency}`}
+      ids={['wise', 'remitly', 'payoneer', 'safetywing']}
+    />
+
+    <section class="section">
+      <h2 style="margin-bottom: 14px;">
+        Frequently Asked Questions: {cityA.name} vs {cityB.name}
+      </h2>
+      <div class="faq-list">
+        {faqs.map((faq, idx) => (
+          <details class="faq-item" open={idx === 0}>
+            <summary>{faq.question}</summary>
+            <p>{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    {
+      relatedPairs.length > 0 && (
+        <section class="section">
+          <h3 style="margin-bottom: 12px;">More Comparisons You Might Like</h3>
+          <div class="grid-3">
+            {relatedPairs.map((rp) => (
+              <a href={`/compare/${rp.slug}`} class="link-card">
+                <div class="link-card-title">
+                  {CITY_MAP[rp.cityA].name} vs {CITY_MAP[rp.cityB].name}
+                </div>
+                <div class="link-card-sub">{rp.headline}</div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>

@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Page Not Found (404)"
+  description="The requested salary comparison or city guide could not be found."
+  canonicalPath="/404"
+  noindex={true}
+>
+  <section class="hero">
+    <div class="container" style="text-align:center; padding: 48px 0;">
+      <span class="badge badge-warning" style="margin-bottom: 14px;">404 — Not Found</span>
+      <h1>We Couldn't Find That Page</h1>
+      <p class="lead" style="margin: 0 auto 24px;">
+        The city guide or comparison URL may have moved. Jump straight back into the global offer simulator or explore our most popular city showdowns.
+      </p>
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
+        <a href="/" class="btn btn-primary">Open Offer Simulator</a>
+        <a href="/compare/dubai-vs-london" class="btn btn-secondary">Dubai vs London</a>
+        <a href="/compare/new-york-vs-zurich" class="btn btn-secondary">New York vs Zurich</a>
+        <a href="/city/dubai" class="btn btn-secondary">Explore Dubai</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

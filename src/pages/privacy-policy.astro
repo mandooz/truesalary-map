@@ -1,0 +1,60 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { buildBreadcrumbSchema } from '../lib/seo';
+
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Privacy Policy', path: '/privacy-policy' },
+];
+---
+
+<BaseLayout
+  title="Privacy Policy"
+  description="Privacy Policy for TrueSalaryMap. All salary offer calculations run 100% locally in your browser with zero server-side salary tracking."
+  canonicalPath="/privacy-policy"
+  schemas={[buildBreadcrumbSchema(breadcrumbs)]}
+>
+  <section class="hero">
+    <div class="container prose">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span>Privacy Policy</span>
+      </nav>
+      <h1>Privacy Policy</h1>
+      <p class="text-muted">Effective Date: January 1, 2026</p>
+
+      <p>
+        Your financial privacy matters. {SITE.name} ({SITE.url}) is built as a fast, client-side salary and cost-of-living simulator.
+      </p>
+
+      <h2>1. Your Salary Inputs Stay on Your Device</h2>
+      <p>
+        Every gross offer amount, city selection, household configuration, and shareable PNG card generated on {SITE.name} is computed strictly inside your web browser. We do not transmit, store, or log your salary inputs to any backend server or database.
+      </p>
+
+      <h2>2. Browser Local Storage</h2>
+      <p>
+        We store a single lightweight preference key (<code>tsm-theme</code>) in your browser's <code>localStorage</code> solely to remember your Dark/Light display preference across visits. You may clear it at any time via your browser settings.
+      </p>
+
+      <h2>3. Advertising &amp; Affiliate Links</h2>
+      <p>
+        To keep {SITE.name} free, we may display contextual advertisements (such as Google AdSense) and clearly disclosed affiliate links to international banking, remittance, or expat insurance providers (such as Wise, Payoneer, Remitly, or SafetyWing). Third-party advertising partners may use cookies or similar technologies in accordance with their own privacy policies and applicable regional consent rules (GDPR/CCPA).
+      </p>
+
+      <h2>4. External Data Sources</h2>
+      <p>
+        Exchange rates are retrieved on our build server from public exchange-rate feeds and bundled statically into the website, so browsing {SITE.name} does not send your personal data to exchange-rate APIs.
+      </p>
+
+      <h2>5. Contact</h2>
+      <p>
+        For privacy inquiries or data-deletion questions, please reach out via our{' '}
+        <a href="/contact">Contact page</a> or email{' '}
+        <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

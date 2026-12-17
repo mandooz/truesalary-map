@@ -1,0 +1,218 @@
+[
+  {
+    "slug": "dubai-vs-london",
+    "cityA": "dubai",
+    "cityB": "london",
+    "defaultSalaryA": 360000,
+    "defaultSalaryB": 85000,
+    "headline": "0% Tax vs UK Career Ceiling: Which Offer Actually Builds Wealth Faster?",
+    "angle": "Compare a tax-free Dubai package against a London offer facing 40-60% marginal tax bands and Zone 1-2 housing costs."
+  },
+  {
+    "slug": "riyadh-vs-berlin",
+    "cityA": "riyadh",
+    "cityB": "berlin",
+    "defaultSalaryA": 300000,
+    "defaultSalaryB": 80000,
+    "headline": "Tax-Free Gulf Accumulation vs European Social Safety Net",
+    "angle": "See how Riyadh's 0% expat income tax stacks up against Berlin's ~41% payroll deductions and statutory benefits."
+  },
+  {
+    "slug": "cairo-vs-dubai",
+    "cityA": "cairo",
+    "cityB": "dubai",
+    "defaultSalaryA": 960000,
+    "defaultSalaryB": 300000,
+    "headline": "Local Cairo Package vs Relocating to Dubai (Plus Remote USD Option)",
+    "angle": "Measure real USD monthly savings moving from Cairo to Dubai—or toggle a USD remote salary in Cairo to see the crossover."
+  },
+  {
+    "slug": "cairo-vs-riyadh",
+    "cityA": "cairo",
+    "cityB": "riyadh",
+    "defaultSalaryA": 960000,
+    "defaultSalaryB": 264000,
+    "headline": "Cairo vs Riyadh: Net Monthly Savings & Hard-Currency Protection",
+    "angle": "Compare EGP purchasing power against SAR tax-free income pegged to the US dollar."
+  },
+  {
+    "slug": "new-york-vs-zurich",
+    "cityA": "new-york",
+    "cityB": "zurich",
+    "defaultSalaryA": 180000,
+    "defaultSalaryB": 150000,
+    "headline": "NYC Triple Taxation vs Zurich's Low-Tax Wealth Engine",
+    "angle": "Pit Wall Street and Silicon Alley paychecks against Zurich's low cantonal taxes, 0% capital gains, and strong CHF."
+  },
+  {
+    "slug": "san-francisco-vs-austin",
+    "cityA": "san-francisco",
+    "cityB": "austin",
+    "defaultSalaryA": 195000,
+    "defaultSalaryB": 155000,
+    "headline": "California Tech Pay vs 0% Texas State Tax & Lower Rents",
+    "angle": "Does taking a 15-20% lower base offer in Austin actually leave you with higher monthly cash flow than San Francisco?"
+  },
+  {
+    "slug": "london-vs-amsterdam",
+    "cityA": "london",
+    "cityB": "amsterdam",
+    "defaultSalaryA": 85000,
+    "defaultSalaryB": 85000,
+    "headline": "Post-Brexit London vs Amsterdam's Tech Hub & Housing Crunch",
+    "angle": "Compare GBP take-home pay, NHS vs Zorgverzekering, and real rental costs across two top European capitals."
+  },
+  {
+    "slug": "berlin-vs-lisbon",
+    "cityA": "berlin",
+    "cityB": "lisbon",
+    "defaultSalaryA": 80000,
+    "defaultSalaryB": 55000,
+    "headline": "German Engineering Salaries vs Atlantic Sunshine & Remote Appeal",
+    "angle": "Test whether Berlin's higher gross packages beat Lisbon's lower grocery costs—especially with high Portuguese IRS brackets."
+  },
+  {
+    "slug": "dubai-vs-singapore",
+    "cityA": "dubai",
+    "cityB": "singapore",
+    "defaultSalaryA": 360000,
+    "defaultSalaryB": 135000,
+    "headline": "Battle of the Low-Tax Global Hubs: Dubai vs Singapore",
+    "angle": "Compare 0% tax in Dubai against Singapore's ~7-9% resident tax, higher condo rents, and APAC career hub power."
+  },
+  {
+    "slug": "bangalore-vs-dubai",
+    "cityA": "bangalore",
+    "cityB": "dubai",
+    "defaultSalaryA": 3600000,
+    "defaultSalaryB": 300000,
+    "headline": "36 LPA in Bangalore vs AED 25k/mo in Dubai: True Net Savings",
+    "angle": "Find the exact salary multiplier needed in Dubai to beat high-savings senior tech offers in Bangalore."
+  },
+  {
+    "slug": "toronto-vs-austin",
+    "cityA": "toronto",
+    "cityB": "austin",
+    "defaultSalaryA": 140000,
+    "defaultSalaryB": 145000,
+    "headline": "Toronto vs Austin: CAD Tax & Universal Care vs USD 0% State Tax",
+    "angle": "Quantify the exact gap between Canadian progressive taxes in CAD and Austin's USD paychecks after health insurance."
+  },
+  {
+    "slug": "paris-vs-dubai",
+    "cityA": "paris",
+    "cityB": "dubai",
+    "defaultSalaryA": 72000,
+    "defaultSalaryB": 336000,
+    "headline": "French Social Contributions vs Tax-Free Dubai Cash Flow",
+    "angle": "See the 5-year invested wealth gap between a French Cadre package in Paris and a comparable senior offer in Dubai."
+  },
+  {
+    "slug": "madrid-vs-lisbon",
+    "cityA": "madrid",
+    "cityB": "lisbon",
+    "defaultSalaryA": 62000,
+    "defaultSalaryB": 54000,
+    "headline": "Iberian Showdown: Madrid vs Lisbon After Tax & Rent",
+    "angle": "Compare capped Spanish social security and higher local pay in Madrid against Lisbon's tax bands and nomad scene."
+  },
+  {
+    "slug": "tokyo-vs-singapore",
+    "cityA": "tokyo",
+    "cityB": "singapore",
+    "defaultSalaryA": 11000000,
+    "defaultSalaryB": 132000,
+    "headline": "Tokyo Lifestyle Value vs Singapore's Low-Tax USD Savings Machine",
+    "angle": "Compare yen-denominated living affordability in Tokyo against SGD net wealth generation in Singapore."
+  },
+  {
+    "slug": "istanbul-vs-berlin",
+    "cityA": "istanbul",
+    "cityB": "berlin",
+    "defaultSalaryA": 2000000,
+    "defaultSalaryB": 78000,
+    "headline": "Moving from Istanbul to Berlin: Real EUR Savings vs Local Costs",
+    "angle": "Evaluate relocating to Germany on an EU Blue Card versus earning remotely in USD/EUR from Istanbul."
+  },
+  {
+    "slug": "warsaw-vs-berlin",
+    "cityA": "warsaw",
+    "cityB": "berlin",
+    "defaultSalaryA": 240000,
+    "defaultSalaryB": 80000,
+    "headline": "Warsaw vs Berlin: Central Europe's Rising Tech Savings Champion",
+    "angle": "Compare Warsaw's lower rent and fast-growing engineering pay against Berlin's euro salaries and higher rent."
+  },
+  {
+    "slug": "dubai-vs-doha",
+    "cityA": "dubai",
+    "cityB": "doha",
+    "defaultSalaryA": 360000,
+    "defaultSalaryB": 312000,
+    "headline": "Two 0%-Tax Gulf Capitals: Dubai vs Doha Net Cash Flow",
+    "angle": "With identical zero personal income tax, housing prices and lifestyle spend decide where you bank more USD every month."
+  },
+  {
+    "slug": "riyadh-vs-dubai",
+    "cityA": "riyadh",
+    "cityB": "dubai",
+    "defaultSalaryA": 336000,
+    "defaultSalaryB": 360000,
+    "headline": "Riyadh vs Dubai: Where Do Senior Expats Save More Tax-Free?",
+    "angle": "Weigh Riyadh's lower central rent and aggressive Vision 2030 packages against Dubai's global lifestyle and higher housing costs."
+  },
+  {
+    "slug": "london-vs-dublin",
+    "cityA": "london",
+    "cityB": "dublin",
+    "defaultSalaryA": 88000,
+    "defaultSalaryB": 90000,
+    "headline": "London vs Dublin: Comparing Tech Pay, Rent & 52% Marginal Tax",
+    "angle": "Contrast UK National Insurance and GBP paychecks with Ireland's PAYE/USC bands and steep Dublin rental market."
+  },
+  {
+    "slug": "new-york-vs-london",
+    "cityA": "new-york",
+    "cityB": "london",
+    "defaultSalaryA": 175000,
+    "defaultSalaryB": 95000,
+    "headline": "Transatlantic Reality Check: New York vs London Net Savings",
+    "angle": "See whether US salaries overcome Manhattan rents and healthcare premiums to out-save London over 5 years."
+  },
+  {
+    "slug": "amsterdam-vs-zurich",
+    "cityA": "amsterdam",
+    "cityB": "zurich",
+    "defaultSalaryA": 90000,
+    "defaultSalaryB": 145000,
+    "headline": "Amsterdam vs Zurich: High-Tax EU Hub vs Swiss Net Wealth",
+    "angle": "Compare Dutch Box 1 taxes and housing scarcity against Zurich's high Swiss salaries, KVG health costs, and low tax rate."
+  },
+  {
+    "slug": "sydney-vs-london",
+    "cityA": "sydney",
+    "cityB": "london",
+    "defaultSalaryA": 155000,
+    "defaultSalaryB": 88000,
+    "headline": "Sydney vs London: Stage 3 Tax Cuts & Sun vs UK Global Hub",
+    "angle": "Compare Australian take-home pay (only 2% Medicare levy) against London taxes, rents, and GBP strength."
+  },
+  {
+    "slug": "kuala-lumpur-vs-singapore",
+    "cityA": "kuala-lumpur",
+    "cityB": "singapore",
+    "defaultSalaryA": 192000,
+    "defaultSalaryB": 132000,
+    "headline": "Kuala Lumpur vs Singapore: Cost Efficiency vs High SGD Pay",
+    "angle": "Test local offers side-by-side—or switch KL to a USD remote contract to see massive Southeast Asia geo-arbitrage."
+  },
+  {
+    "slug": "mexico-city-vs-austin",
+    "cityA": "mexico-city",
+    "cityB": "austin",
+    "defaultSalaryA": 1080000,
+    "defaultSalaryB": 145000,
+    "headline": "Mexico City vs Austin: Nearshore Living vs US Sunbelt Pay",
+    "angle": "Compare local CDMX offers or US-remote USD salaries in Roma/Condesa directly against living and working in Austin."
+  }
+]

@@ -1,0 +1,276 @@
+---
+import { CITIES, FX_RATES, REGIONS } from '../lib/data';
+import { calculateOffer } from '../lib/calculator';
+import { formatLocalCurrency, formatPercent, formatUsd } from '../lib/format';
+
+interface LeaderboardRow {
+  slug: string;
+  name: string;
+  country: string;
+  region: string;
+  currency: string;
+  remoteScore: number;
+  localGrossStr: string;
+  localTaxPct: number;
+  localNetUsd: number;
+  localRentUsd: number;
+  localCostUsd: number;
+  localSavingsUsd: number;
+  localFiveYrUsd: number;
+  remoteTaxPct: number;
+  remoteNetUsd: number;
+  remoteSavingsUsd: number;
+  remoteFiveYrUsd: number;
+}
+
+const rows: LeaderboardRow[] = CITIES.map((city) => {
+  const localRes = calculateOffer(
+    {
+      id: `lb-local-${city.slug}`,
+      label: city.name,
+      citySlug: city.slug,
+      grossAmount: city.benchmarkAnnualLocal,
+      offerCurrency: city.currency,
+      payPeriod: 'annual',
+      housing: '1br_center',
+      household: 'single',
+      lifestyle: 'balanced',
+      isRemoteForeign: false,
+    },
+    city,
+    FX_RATES
+  );
+
+  const remoteRes = calculateOffer(
+    {
+      id: `lb-remote-${city.slug}`,
+      label: city.name,
+      citySlug: city.slug,
+      grossAmount: 100000,
+      offerCurrency: 'USD',
+      payPeriod: 'annual',
+      housing: '1br_center',
+      household: 'single',
+      lifestyle: 'balanced',
+      isRemoteForeign: true,
+    },
+    city,
+    FX_RATES
+  );
+
+  return {
+    slug: city.slug,
+    name: city.name,
+    country: city.country,
+    region: city.region,
+    currency: city.currency,
+    remoteScore: city.remoteFriendlyScore,
+    localGrossStr: formatLocalCurrency(city.benchmarkAnnualLocal, city.currency),
+    localTaxPct: localRes.effectiveTotalDeductionPct,
+    localNetUsd: localRes.monthlyNetUsd,
+    localRentUsd: localRes.monthlyRentUsd,
+    localCostUsd: localRes.monthlyTotalCostUsd,
+    localSavingsUsd: localRes.monthlySavingsUsd,
+    localFiveYrUsd: localRes.fiveYearProjectedUsd,
+    remoteTaxPct: remoteRes.effectiveTotalDeductionPct,
+    remoteNetUsd: remoteRes.monthlyNetUsd,
+    remoteSavingsUsd: remoteRes.monthlySavingsUsd,
+    remoteFiveYrUsd: remoteRes.fiveYearProjectedUsd,
+  };
+}).sort((a, b) => b.localSavingsUsd - a.localSavingsUsd);
+---
+
+<section class="section" id="leaderboard">
+  <div class="section-header">
+    <div>
+      <h2>Global Net Monthly Savings Leaderboard (33 Cities)</h2>
+      <p class="section-sub">
+        Ranked by real monthly USD savings for a single earner in a 1BR city-center apartment (balanced lifestyle). Switch to <strong>$100k Remote USD</strong> to uncover geo-arbitrage winners.
+      </p>
+    </div>
+    <div class="filter-tabs" role="tablist" aria-label="Leaderboard income mode">
+      <button type="button" class="filter-tab is-active" data-lb-mode="local">
+        Local Senior Tech Offer
+      </button>
+      <button type="button" class="filter-tab" data-lb-mode="remote">
+        $100,000/yr Remote USD
+      </button>
+    </div>
+  </div>
+
+  <div class="sim-toolbar" style="margin-bottom: 14px;">
+    <div class="filter-tabs" aria-label="Filter by region">
+      <button type="button" class="filter-tab is-active" data-lb-region="ALL">All (33)</button>
+      {REGIONS.map((region) => (
+        <button type="button" class="filter-tab" data-lb-region={region}>
+          {region}
+        </button>
+      ))}
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px;">
+      <label for="lb-sort" class="text-muted" style="font-size:0.8rem; font-weight:700;">Sort:</label>
+      <select id="lb-sort" class="select" style="width:auto; padding:6px 10px; font-size:0.84rem;" data-lb-sort>
+        <option value="savings">Highest Monthly Savings</option>
+        <option value="tax">Lowest Effective Tax</option>
+        <option value="rent">Lowest 1BR Center Rent</option>
+        <option value="remoteScore">Highest Remote Score</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="tsm-leaderboard-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>City</th>
+          <th>Benchmark Gross</th>
+          <th class="text-right">Tax + Social</th>
+          <th class="text-right">Net / Mo</th>
+          <th class="text-right">Living Costs</th>
+          <th class="text-right">True Savings / Mo</th>
+          <th class="text-right">5-Yr @ 7%</th>
+          <th class="text-right">Remote Score</th>
+        </tr>
+      </thead>
+      <tbody data-lb-body>
+        {rows.map((row, index) => (
+          <tr
+            data-region={row.region}
+            data-local-gross={row.localGrossStr}
+            data-local-tax={row.localTaxPct.toFixed(1)}
+            data-local-net={Math.round(row.localNetUsd)}
+            data-local-rent={Math.round(row.localRentUsd)}
+            data-local-cost={Math.round(row.localCostUsd)}
+            data-local-savings={Math.round(row.localSavingsUsd)}
+            data-local-fiveyr={Math.round(row.localFiveYrUsd)}
+            data-remote-tax={row.remoteTaxPct.toFixed(1)}
+            data-remote-net={Math.round(row.remoteNetUsd)}
+            data-remote-savings={Math.round(row.remoteSavingsUsd)}
+            data-remote-fiveyr={Math.round(row.remoteFiveYrUsd)}
+            data-remote-score={row.remoteScore}
+          >
+            <td class="num text-muted" data-cell="rank">{index + 1}</td>
+            <td>
+              <a href={`/city/${row.slug}`} style="font-weight:700; color:var(--text);">
+                {row.name}
+              </a>
+              <div class="text-muted" style="font-size:0.78rem;">
+                {row.country} • {row.region}
+              </div>
+            </td>
+            <td class="num" data-cell="gross">{row.localGrossStr}/yr</td>
+            <td class="text-right num" data-cell="tax">{formatPercent(row.localTaxPct)}</td>
+            <td class="text-right num" data-cell="net">{formatUsd(row.localNetUsd)}</td>
+            <td class="text-right num" data-cell="cost">-{formatUsd(row.localCostUsd)}</td>
+            <td class="text-right num" data-cell="savings">
+              <strong class={row.localSavingsUsd >= 0 ? 'text-positive' : 'text-negative'}>
+                {formatUsd(row.localSavingsUsd, true)}
+              </strong>
+            </td>
+            <td class="text-right num" data-cell="fiveyr">{formatUsd(row.localFiveYrUsd)}</td>
+            <td class="text-right num">
+              <span class="badge badge-teal">{row.remoteScore}/100</span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  const tbody = document.querySelector<HTMLTableSectionElement>('[data-lb-body]');
+  const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-lb-mode]');
+  const regionBtns = document.querySelectorAll<HTMLButtonElement>('[data-lb-region]');
+  const sortSelect = document.querySelector<HTMLSelectElement>('[data-lb-sort]');
+
+  if (tbody) {
+    const tableBody = tbody;
+    let mode: 'local' | 'remote' = 'local';
+    let region = 'ALL';
+    let sortBy: 'savings' | 'tax' | 'rent' | 'remoteScore' = 'savings';
+
+    const allRows = Array.from(tableBody.querySelectorAll<HTMLTableRowElement>('tr'));
+
+    function fmtUsd(val: number, plus = false): string {
+      const abs = Math.abs(Math.round(val)).toLocaleString('en-US');
+      if (val < 0) return `-$${abs}`;
+      if (plus && val > 0) return `+$${abs}`;
+      return `$${abs}`;
+    }
+
+    function updateLeaderboard(): void {
+      const visible: HTMLTableRowElement[] = [];
+
+      allRows.forEach((tr) => {
+        const matches = region === 'ALL' || tr.dataset.region === region;
+        tr.hidden = !matches;
+        if (matches) visible.push(tr);
+
+        const isRemote = mode === 'remote';
+        const grossStr = isRemote ? '$100,000/yr' : `${tr.dataset.localGross ?? ''}/yr`;
+        const tax = Number(isRemote ? tr.dataset.remoteTax : tr.dataset.localTax);
+        const net = Number(isRemote ? tr.dataset.remoteNet : tr.dataset.localNet);
+        const savings = Number(isRemote ? tr.dataset.remoteSavings : tr.dataset.localSavings);
+        const fiveYr = Number(isRemote ? tr.dataset.remoteFiveyr : tr.dataset.localFiveyr);
+
+        const grossCell = tr.querySelector('[data-cell="gross"]');
+        const taxCell = tr.querySelector('[data-cell="tax"]');
+        const netCell = tr.querySelector('[data-cell="net"]');
+        const saveCell = tr.querySelector('[data-cell="savings"]');
+        const fiveYrCell = tr.querySelector('[data-cell="fiveyr"]');
+
+        if (grossCell) grossCell.textContent = grossStr;
+        if (taxCell) taxCell.textContent = `${tax.toFixed(1)}%`;
+        if (netCell) netCell.textContent = fmtUsd(net);
+        if (saveCell) {
+          saveCell.innerHTML = `<strong class="${savings >= 0 ? 'text-positive' : 'text-negative'}">${fmtUsd(savings, true)}</strong>`;
+        }
+        if (fiveYrCell) fiveYrCell.textContent = fmtUsd(fiveYr);
+      });
+
+      visible.sort((a, b) => {
+        const prefix = mode === 'remote' ? 'remote' : 'local';
+        if (sortBy === 'tax') {
+          return Number(a.dataset[`${prefix}Tax`]) - Number(b.dataset[`${prefix}Tax`]);
+        }
+        if (sortBy === 'rent') {
+          return Number(a.dataset.localRent) - Number(b.dataset.localRent);
+        }
+        if (sortBy === 'remoteScore') {
+          return Number(b.dataset.remoteScore) - Number(a.dataset.remoteScore);
+        }
+        return Number(b.dataset[`${prefix}Savings`]) - Number(a.dataset[`${prefix}Savings`]);
+      });
+
+      visible.forEach((tr, idx) => {
+        const rankCell = tr.querySelector('[data-cell="rank"]');
+        if (rankCell) rankCell.textContent = String(idx + 1);
+        tableBody.appendChild(tr);
+      });
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.lbMode === 'remote' ? 'remote' : 'local';
+        modeBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        updateLeaderboard();
+      });
+    });
+
+    regionBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        region = btn.dataset.lbRegion ?? 'ALL';
+        regionBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        updateLeaderboard();
+      });
+    });
+
+    sortSelect?.addEventListener('change', () => {
+      sortBy = sortSelect.value as typeof sortBy;
+      updateLeaderboard();
+    });
+  }
+</script>

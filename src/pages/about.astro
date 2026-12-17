@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { CITIES, FX_RATES } from '../lib/data';
+import { formatDateShort } from '../lib/format';
+import { buildBreadcrumbSchema } from '../lib/seo';
+
+const fxDate = formatDateShort(FX_RATES.updatedAt);
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'About & Methodology', path: '/about' },
+];
+---
+
+<BaseLayout
+  title="About & Methodology"
+  description="How TrueSalaryMap models progressive personal income taxes, employee social security caps, real monthly rents, live daily exchange rates, and 5-year invested savings across 33 cities."
+  canonicalPath="/about"
+  schemas={[buildBreadcrumbSchema(breadcrumbs)]}
+>
+  <section class="hero">
+    <div class="container prose">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span>About &amp; Methodology</span>
+      </nav>
+      <h1>About {SITE.name} &amp; Calculation Methodology</h1>
+      <p class="lead">
+        Most cost-of-living sites give you a vague index number like "London is 18% more expensive than Berlin." That does not answer the only question that actually matters when evaluating a job offer: <strong>how many real USD can you invest at the end of every month?</strong>
+      </p>
+
+      <h2>1. Progressive Income Tax &amp; Social Security</h2>
+      <p>
+        For each of our {CITIES.length} global cities, {SITE.name} models multi-tier progressive annual income tax brackets in local currency rather than a crude flat percentage. We separately compute employee payroll and social security contributions (such as US FICA, UK National Insurance, German statutory insurance, French employee URSSAF, Canadian CPP/EI, and regional equivalents) respecting statutory annual salary caps where applicable.
+      </p>
+      <p>
+        Where countries exempt foreign expats from mandatory employee social contributions—such as Dubai, Abu Dhabi, Riyadh, Doha, and Singapore Employment Pass holders—our baseline reflects standard expat status and documents local nuances on each city guide.
+      </p>
+
+      <h2>2. Real Monthly Living Costs &amp; Household Scaling</h2>
+      <ul>
+        <li><strong>Housing Tiers:</strong> Choose between a modern 1BR City-Center apartment, a 1BR Outside Center, or a 3BR Family unit priced in local currency.</li>
+        <li><strong>Household Multipliers:</strong> Food, utilities, and transit scale from Single (1.0x) to Couple (1.65x) and Family + 2 Kids (2.35x). Healthcare scales separately (1.0x / 1.85x / 2.6x) to reflect private insurance and out-of-pocket medical differences.</li>
+        <li><strong>Lifestyle Factor:</strong> Adjust discretionary food, dining, and transport spend between Frugal (0.8x), Balanced (1.0x), and Comfortable (1.3x).</li>
+      </ul>
+
+      <h2>3. Remote USD / EUR Contract Geo-Arbitrage</h2>
+      <p>
+        Remote workers often earn in USD or EUR while paying rent in Cairo, Lisbon, Bangkok, Warsaw, or Mexico City. Toggling <strong>Remote Job in USD/EUR</strong> converts your foreign gross offer into local currency using our daily FX snapshot ({fxDate}), estimates local resident tax obligations, and outputs your exact monthly USD surplus.
+      </p>
+
+      <h2>4. Automated Daily Exchange Rates</h2>
+      <p>
+        All currency conversions are refreshed automatically every day via{' '}
+        <a href={SITE.fxSourceUrl} target="_blank" rel="noopener noreferrer">
+          {SITE.fxSourceName}
+        </a>{' '}
+        (base USD) and validated through automated build health checks before publishing.
+      </p>
+
+      <h2>5. 5-Year Invested Savings Projection (7% CAGR)</h2>
+      <p>
+        True monthly USD savings are compounded monthly over 60 months at a conservative 7% annual real/nominal investment benchmark using the standard future-value-of-an-annuity formula so you can see the five-year wealth gap between two competing job offers—not just month-one cash flow.
+      </p>
+
+      <h2>Important Disclaimer</h2>
+      <p>
+        {SITE.name} provides standardized single-earner planning estimates for educational and offer-comparison purposes. Tax treaties, special expat regimes (e.g., Netherlands 30% ruling, Spain Beckham Law, marital joint filing, pre-tax retirement contributions, equity/RSU taxation, and private schooling) can significantly change your personal net outcome. Always confirm final figures with a licensed local tax advisor.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,68 @@
+---
+import { SITE } from '../config/site';
+import { FX_RATES } from '../lib/data';
+import { formatDateShort } from '../lib/format';
+
+const year = new Date().getUTCFullYear();
+const fxDate = formatDateShort(FX_RATES.updatedAt);
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a href="/" class="brand" style="margin-bottom: 10px;">
+          <img src="/favicon.svg" alt="" width="30" height="30" class="brand-mark" />
+          <span>TrueSalary<span class="brand-accent">Map</span></span>
+        </a>
+        <p class="text-muted" style="font-size: 0.86rem; max-width: 360px; margin: 8px 0 0;">
+          {SITE.description}
+        </p>
+      </div>
+
+      <div>
+        <div class="footer-title">Top Comparisons</div>
+        <ul class="footer-links">
+          <li><a href="/compare/dubai-vs-london">Dubai vs London</a></li>
+          <li><a href="/compare/riyadh-vs-berlin">Riyadh vs Berlin</a></li>
+          <li><a href="/compare/cairo-vs-dubai">Cairo vs Dubai</a></li>
+          <li><a href="/compare/new-york-vs-zurich">New York vs Zurich</a></li>
+          <li><a href="/compare/san-francisco-vs-austin">San Francisco vs Austin</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-title">Popular Hubs</div>
+        <ul class="footer-links">
+          <li><a href="/city/dubai">Dubai Salary &amp; Tax</a></li>
+          <li><a href="/city/london">London Salary &amp; Tax</a></li>
+          <li><a href="/city/berlin">Berlin Salary &amp; Tax</a></li>
+          <li><a href="/city/zurich">Zurich Salary &amp; Tax</a></li>
+          <li><a href="/city/singapore">Singapore Salary &amp; Tax</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-title">Company &amp; Trust</div>
+        <ul class="footer-links">
+          <li><a href="/about">Methodology &amp; About</a></li>
+          <li><a href="/privacy-policy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Use</a></li>
+          <li><a href="/contact">Contact &amp; Corrections</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>
+        &copy; {year} {SITE.name}. Estimates are for planning purposes and not formal tax advice.
+      </span>
+      <span>
+        FX Rates refreshed daily ({fxDate}) via{' '}
+        <a href={SITE.fxSourceUrl} target="_blank" rel="noopener noreferrer">
+          {SITE.fxSourceName}
+        </a>.
+      </span>
+    </div>
+  </div>
+</footer>

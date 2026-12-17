@@ -1,0 +1,30 @@
+---
+import { MONETIZATION } from '../config/monetization';
+
+interface Props {
+  slotKey: keyof typeof MONETIZATION.adsense.slots;
+  format?: 'auto' | 'horizontal' | 'rectangle';
+}
+
+const { slotKey, format = 'auto' } = Astro.props;
+const slotId = MONETIZATION.adsense.slots[slotKey];
+---
+
+{
+  MONETIZATION.adsense.enabled && (
+    <aside class="ad-container" aria-label="Advertisement">
+      <div class="ad-label">Sponsored</div>
+      <ins
+        class="adsbygoogle"
+        style="display:block"
+        data-ad-client={MONETIZATION.adsense.publisherId}
+        data-ad-slot={slotId}
+        data-ad-format={format}
+        data-full-width-responsive="true"
+      />
+      <script is:inline>
+        (adsbygoogle = window.adsbygoogle || []).push({});
+      </script>
+    </aside>
+  )
+}

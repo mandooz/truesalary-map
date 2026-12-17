@@ -1,0 +1,46 @@
+name: Daily FX Update & Build Verification
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Refresh live exchange rates
+        run: node scripts/update-fx.mjs
+
+      - name: Run dataset health verification
+        run: node scripts/verify-health.mjs
+
+      - name: Type-check and build static site
+        run: npm run build
+
+      - name: Commit and push updated FX rates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/fx-rates.json
+          if git diff --staged --quiet; then
+            echo "No FX rate changes to commit."
+          else
+            git commit -m "chore(fx): daily exchange rate refresh ($(date -u +'%Y-%m-%d'))"
+            git push
+          fi
